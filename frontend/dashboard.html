@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Dashboard</title>
+
+    <!-- ✅ ONLY ONCE -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<h1>AI Insurance Dashboard</h1>
+
+<button onclick="checkPayout()">Check Payout</button>
+
+<h2 id="env"></h2>
+
+<!-- Cards -->
+<div id="cards"></div>
+
+<!-- Chart -->
+<canvas id="myChart" width="400" height="200"></canvas>
+
+<script>
+
+let chart;
+
+async function checkPayout() {
+
+    const res = await fetch("http://127.0.0.1:8000/check-payout");
+    const data = await res.json();
+
+    // Show live conditions
+    document.getElementById("env").innerText =
+        "Live Conditions: " + data.trigger_events.join(", ");
+
+    const container = document.getElementById("cards");
+    container.innerHTML = "";
+
+    data.results.forEach(user => {
+
+        const card = document.createElement("div");
+
+        let color = "black";
+
+        if (user.status.includes("Approved")) color = "green";
+        else if (user.status.includes("Fraud")) color = "red";
+        else color = "orange";
+
+        card.style.border = "2px solid " + color;
+        card.style.padding = "15px";
+        card.style.margin = "10px";
+        card.style.borderRadius = "10px";
+
+        card.innerHTML = `
+            <h3>${user.name}</h3>
+            <p style="color:${color}">${user.status}</p>
+            <p>Payout: ₹${user.payout || 0}</p>
+        `;
+
+        container.appendChild(card);
+    });
+
+    drawChart(data.results);
+}
+
+
+function drawChart(results) {
+
+    const names = results.map(u => u.name);
+    const payouts = results.map(u => u.payout || 0);
+
+    if (chart) chart.destroy();
+
+    chart = new Chart(document.getElementById("myChart"), {
+        type: 'bar',
+        data: {
+            labels: names,
+            datasets: [{
+                label: 'Payout ₹',
+                data: payouts
+            }]
+        }
+    });
+}
+
+</script>
+
+</body>
+</html>
